@@ -3,77 +3,418 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BinoPushTo Monitor</title>
+  <title>BinoPushTo — 3 Angoli & Zero</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
-    button { width: 100%; padding: 14px; font-size: 16px; border: 0; border-radius: 10px; background: #e11d48; color: #fff; font-weight: 700; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-    .card { background: #1e1e1e; border-radius: 12px; padding: 14px; }
-    .label { font-size: 12px; color: #aaa; }
-    .val { font-size: 28px; font-weight: 700; margin-top: 4px; }
-    canvas { width: 100%; height: 180px; background: #181818; border-radius: 12px; margin-top: 14px; display: block; }
-    .meta { margin-top: 10px; font-size: 13px; color: #bbb; }
+    :root {
+      --bg: #0f0f12;
+      --card: #19191e;
+      --card-2: #131317;
+      --border: #2b2b33;
+      --text: #f4f4f6;
+      --muted: #a1a1aa;
+      --accent: #e11d48;
+      --cyan: #38bdf8;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 14px;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button.zero-btn {
+      background: #2563eb;
+      margin-top: 10px;
+    }
+
+    button.secondary {
+      background: #26262d;
+      color: var(--text);
+      font-size: 13px;
+      padding: 8px 12px;
+      width: auto;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .val-big {
+      font-size: 26px;
+      font-weight: 800;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reticle-card {
+      margin-top: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .reticle-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      margin: 0 auto;
+      background: var(--card-2);
+      border-radius: 10px;
+      border: 1px solid #222229;
+    }
+
+    .banner {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--warn);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .banner.ok {
+      color: var(--ok);
+    }
+
+    .meta {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quat-small {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--card-2);
+      border: 1px solid #222229;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #8e8e99;
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    @media (max-width: 440px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <button id="connectBtn">Connetti a BinoPushTo-Sim</button>
+  <div class="app">
+    <button id="connectBtn" type="button">Connetti a BinoPushTo-BNO085</button>
 
-  <div class="grid">
-    <div class="card"><div class="label">AZIMUT</div><div class="val" id="az">--.-°</div></div>
-    <div class="card"><div class="label">ALTITUDINE</div><div class="val" id="alt">--.-°</div></div>
+    <button id="zeroBtn" class="zero-btn" type="button">Azzera (0° sul target)</button>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="label">Yaw</div>
+        <div class="val-big" id="yawVal">--.-°</div>
+        <div class="delta" id="dYawVal">Δ: --.-°</div>
+        <div class="sub" id="zeroYawSub">Zero: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Pitch</div>
+        <div class="val-big" id="pitchVal">--.-°</div>
+        <div class="delta" id="dPitchVal">Δ: --.-°</div>
+        <div class="sub" id="zeroPitchSub">Zero: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Roll</div>
+        <div class="val-big" id="rollVal">--.-°</div>
+        <div class="delta" id="dRollVal">Δ: --.-°</div>
+        <div class="sub" id="zeroRollSub">Zero: --</div>
+      </div>
+    </div>
+
+    <div class="reticle-card">
+      <div class="reticle-head">
+        <span class="label">Mirino Yaw / Pitch rispetto allo zero (±10°)</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="tolSelect" title="Tolleranza allineamento">
+            <option value="0.5">±0.5°</option>
+            <option value="1.0" selected>±1.0°</option>
+            <option value="2.0">±2.0°</option>
+            <option value="5.0">±5.0°</option>
+          </select>
+          <button id="clearZeroBtn" class="secondary" type="button">Reset zero</button>
+        </div>
+      </div>
+      <canvas id="reticle" width="380" height="380"></canvas>
+      <div id="alignBanner" class="banner">Punta il target e premi "Azzera (0° sul target)"</div>
+    </div>
+
+    <div class="meta">
+      Stato: <strong id="status">Disconnesso</strong> |
+      Acc: <strong id="acc">-</strong>/3 |
+      Batt: <strong id="vbat">--</strong>V |
+      Temp: <strong id="temp">--</strong>°C
+    </div>
+
+    <div class="quat-small" id="quatLine">
+      Quaternioni (w, x, y, z): 1.0000, 0.0000, 0.0000, 0.0000
+    </div>
   </div>
-
-  <div class="meta">
-    Stato: <span id="status">Disconnesso</span> |
-    Calibrazione: <span id="cal">-</span>/3 |
-    Batteria: <span id="vbat">--</span>V |
-    Temp: <span id="temp">--</span>°C
-  </div>
-
-  <canvas id="chart" width="600" height="220"></canvas>
 
   <script>
     const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
     const CHAR_UUID    = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
-    const azHistory = [];
-    const altHistory = [];
-    const maxPoints = 100;
+    let state = {
+      yaw: null,
+      pitch: null,
+      roll: null,
+      qw: 1.0,
+      qx: 0.0,
+      qy: 0.0,
+      qz: 0.0,
+      zeroYaw: null,
+      zeroPitch: null,
+      zeroRoll: null
+    };
 
-    const canvas = document.getElementById("chart");
+    const canvas = document.getElementById("reticle");
     const ctx = canvas.getContext("2d");
 
-    function drawChart() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    function shortestAngleDiff(fromDeg, toDeg) {
+      return ((toDeg - fromDeg + 540) % 360) - 180;
+    }
 
-      // Linea Azimut (scalata 0..360 -> altezza canvas)
-      ctx.beginPath();
-      azHistory.forEach((v, i) => {
-        const x = (i / (maxPoints - 1)) * canvas.width;
-        const y = canvas.height - (v / 360) * (canvas.height - 20) - 10;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    function drawReticle(errYaw, errPitch, hasZero) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxDeg = 10.0;
+      const maxRadius = (Math.min(w, h) / 2) - 24;
+      const tol = parseFloat(document.getElementById("tolSelect").value) || 1.0;
+
+      ctx.clearRect(0, 0, w, h);
+
+      [2, 5, 10].forEach((deg) => {
+        const r = (deg / maxDeg) * maxRadius;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = deg === 2 ? "#3f3f46" : "#26262e";
+        ctx.lineWidth = deg === 2 ? 1.5 : 1;
+        ctx.stroke();
+
+        ctx.fillStyle = "#71717a";
+        ctx.font = "11px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`${deg}°`, cx + 4, cy - r + 12);
       });
-      ctx.strokeStyle = "#38bdf8";
+
+      ctx.beginPath();
+      ctx.moveTo(cx - maxRadius, cy);
+      ctx.lineTo(cx + maxRadius, cy);
+      ctx.moveTo(cx, cy - maxRadius);
+      ctx.lineTo(cx, cy + maxRadius);
+      ctx.strokeStyle = "#26262e";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#a1a1aa";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PITCH +", cx, 14);
+      ctx.fillText("PITCH -", cx, h - 6);
+      ctx.textAlign = "left";
+      ctx.fillText("YAW -", 8, cy - 6);
+      ctx.textAlign = "right";
+      ctx.fillText("YAW +", w - 8, cy - 6);
+
+      if (!hasZero || state.yaw === null || state.pitch === null) return;
+
+      const px = cx + (Math.max(-maxDeg, Math.min(maxDeg, errYaw)) / maxDeg) * maxRadius;
+      const py = cy - (Math.max(-maxDeg, Math.min(maxDeg, errPitch)) / maxDeg) * maxRadius;
+      const aligned = Math.abs(errYaw) <= tol && Math.abs(errPitch) <= tol;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(px, py);
+      ctx.strokeStyle = aligned ? "#4ade80" : "#38bdf8";
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Linea Altitudine (scalata 0..90 -> altezza canvas)
       ctx.beginPath();
-      altHistory.forEach((v, i) => {
-        const x = (i / (maxPoints - 1)) * canvas.width;
-        const y = canvas.height - (Math.max(0, Math.min(90, v)) / 90) * (canvas.height - 20) - 10;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = "#fb7185";
+      ctx.arc(px, py, 8, 0, Math.PI * 2);
+      ctx.fillStyle = aligned ? "#4ade80" : "#e11d48";
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 2;
       ctx.stroke();
     }
+
+    function renderAll() {
+      const banner = document.getElementById("alignBanner");
+      const tol = parseFloat(document.getElementById("tolSelect").value) || 1.0;
+
+      document.getElementById("quatLine").textContent =
+        `Quaternioni (w, x, y, z): ${state.qw.toFixed(4)}, ${state.qx.toFixed(4)}, ${state.qy.toFixed(4)}, ${state.qz.toFixed(4)}`;
+
+      if (state.yaw === null || state.pitch === null || state.roll === null) {
+        drawReticle(0, 0, false);
+        return;
+      }
+
+      document.getElementById("yawVal").textContent = state.yaw.toFixed(1) + "°";
+      document.getElementById("pitchVal").textContent = state.pitch.toFixed(1) + "°";
+      document.getElementById("rollVal").textContent = state.roll.toFixed(1) + "°";
+
+      const hasZero =
+        state.zeroYaw !== null &&
+        state.zeroPitch !== null &&
+        state.zeroRoll !== null;
+
+      if (!hasZero) {
+        document.getElementById("dYawVal").textContent = "Δ: --.-°";
+        document.getElementById("dPitchVal").textContent = "Δ: --.-°";
+        document.getElementById("dRollVal").textContent = "Δ: --.-°";
+        document.getElementById("zeroYawSub").textContent = "Zero: --";
+        document.getElementById("zeroPitchSub").textContent = "Zero: --";
+        document.getElementById("zeroRollSub").textContent = "Zero: --";
+        banner.textContent = 'Punta il target e premi "Azzera (0° sul target)"';
+        banner.className = "banner";
+        drawReticle(0, 0, false);
+        return;
+      }
+
+      // Scarto necessario per tornare allo zero impostato (zero - attuale)
+      const errYaw = shortestAngleDiff(state.yaw, state.zeroYaw);
+      const errPitch = state.zeroPitch - state.pitch;
+      const errRoll = state.zeroRoll - state.roll;
+
+      document.getElementById("zeroYawSub").textContent = `Zero: ${state.zeroYaw.toFixed(1)}°`;
+      document.getElementById("zeroPitchSub").textContent = `Zero: ${state.zeroPitch.toFixed(1)}°`;
+      document.getElementById("zeroRollSub").textContent = `Zero: ${state.zeroRoll.toFixed(1)}°`;
+
+      document.getElementById("dYawVal").textContent =
+        `Δ: ${errYaw >= 0 ? "+" : ""}${errYaw.toFixed(1)}°`;
+      document.getElementById("dPitchVal").textContent =
+        `Δ: ${errPitch >= 0 ? "+" : ""}${errPitch.toFixed(1)}°`;
+      document.getElementById("dRollVal").textContent =
+        `Δ: ${errRoll >= 0 ? "+" : ""}${errRoll.toFixed(1)}°`;
+
+      const aligned = Math.abs(errYaw) <= tol && Math.abs(errPitch) <= tol;
+      if (aligned) {
+        banner.textContent = `ALLINEATO ALLO ZERO (entro ±${tol.toFixed(1)}°)`;
+        banner.className = "banner ok";
+      } else {
+        banner.textContent =
+          `Torna a 0: Yaw ${errYaw >= 0 ? "+" : ""}${errYaw.toFixed(1)}° | ` +
+          `Pitch ${errPitch >= 0 ? "+" : ""}${errPitch.toFixed(1)}°`;
+        banner.className = "banner";
+      }
+
+      drawReticle(errYaw, errPitch, true);
+    }
+
+    document.getElementById("zeroBtn").addEventListener("click", () => {
+      if (state.yaw === null || state.pitch === null || state.roll === null) return;
+      state.zeroYaw = state.yaw;
+      state.zeroPitch = state.pitch;
+      state.zeroRoll = state.roll;
+      renderAll();
+    });
+
+    document.getElementById("clearZeroBtn").addEventListener("click", () => {
+      state.zeroYaw = null;
+      state.zeroPitch = null;
+      state.zeroRoll = null;
+      renderAll();
+    });
+
+    document.getElementById("tolSelect").addEventListener("change", renderAll);
 
     document.getElementById("connectBtn").addEventListener("click", async () => {
       try {
         document.getElementById("status").textContent = "Ricerca...";
         const device = await navigator.bluetooth.requestDevice({
-          filters: [{ name: "BinoPushTo-Sim" }],
+          filters: [
+            { name: "BinoPushTo-BNO085" },
+            { name: "BinoPushTo-Sim" }
+          ],
           optionalServices: [SERVICE_UUID]
         });
         const server = await device.gatt.connect();
@@ -85,31 +426,30 @@
 
         characteristic.addEventListener("characteristicvaluechanged", (event) => {
           const text = new TextDecoder().decode(event.target.value).trim();
-          const parts = text.split(",");
-          if (parts.length < 5) return;
+          const p = text.split(",").map((x) => parseFloat(x));
+          if (p.length < 10 || p.slice(0, 10).some(Number.isNaN)) return;
 
-          const az = parseFloat(parts[0]);
-          const alt = parseFloat(parts[1]);
-          const cal = parts[2];
-          const vbat = parts[3];
-          const temp = parts[4];
+          // Formato BNO085: yaw,pitch,roll,qw,qx,qy,qz,acc,vbat,temp
+          state.yaw = p[0];
+          state.pitch = p[1];
+          state.roll = p[2];
+          state.qw = p[3];
+          state.qx = p[4];
+          state.qy = p[5];
+          state.qz = p[6];
 
-          document.getElementById("az").textContent = az.toFixed(1) + "°";
-          document.getElementById("alt").textContent = alt.toFixed(1) + "°";
-          document.getElementById("cal").textContent = cal;
-          document.getElementById("vbat").textContent = vbat;
-          document.getElementById("temp").textContent = temp;
+          document.getElementById("acc").textContent = Math.round(p[7]);
+          document.getElementById("vbat").textContent = p[8].toFixed(2);
+          document.getElementById("temp").textContent = p[9].toFixed(1);
 
-          azHistory.push(az);
-          altHistory.push(alt);
-          if (azHistory.length > maxPoints) azHistory.shift();
-          if (altHistory.length > maxPoints) altHistory.shift();
-          drawChart();
+          renderAll();
         });
       } catch (err) {
         document.getElementById("status").textContent = "Errore: " + err.message;
       }
     });
+
+    drawReticle(0, 0, false);
   </script>
 </body>
 </html>
