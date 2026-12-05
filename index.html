@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BinoPushTo Monitor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 16px; }
+    button { width: 100%; padding: 14px; font-size: 16px; border: 0; border-radius: 10px; background: #e11d48; color: #fff; font-weight: 700; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .card { background: #1e1e1e; border-radius: 12px; padding: 14px; }
+    .label { font-size: 12px; color: #aaa; }
+    .val { font-size: 28px; font-weight: 700; margin-top: 4px; }
+    canvas { width: 100%; height: 180px; background: #181818; border-radius: 12px; margin-top: 14px; display: block; }
+    .meta { margin-top: 10px; font-size: 13px; color: #bbb; }
+  </style>
+</head>
+<body>
+  <button id="connectBtn">Connetti a BinoPushTo-Sim</button>
+
+  <div class="grid">
+    <div class="card"><div class="label">AZIMUT</div><div class="val" id="az">--.-°</div></div>
+    <div class="card"><div class="label">ALTITUDINE</div><div class="val" id="alt">--.-°</div></div>
+  </div>
+
+  <div class="meta">
+    Stato: <span id="status">Disconnesso</span> |
+    Calibrazione: <span id="cal">-</span>/3 |
+    Batteria: <span id="vbat">--</span>V |
+    Temp: <span id="temp">--</span>°C
+  </div>
+
+  <canvas id="chart" width="600" height="220"></canvas>
+
+  <script>
+    const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const CHAR_UUID    = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const azHistory = [];
+    const altHistory = [];
+    const maxPoints = 100;
+
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+
+    function drawChart() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Linea Azimut (scalata 0..360 -> altezza canvas)
+      ctx.beginPath();
+      azHistory.forEach((v, i) => {
+        const x = (i / (maxPoints - 1)) * canvas.width;
+        const y = canvas.height - (v / 360) * (canvas.height - 20) - 10;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Linea Altitudine (scalata 0..90 -> altezza canvas)
+      ctx.beginPath();
+      altHistory.forEach((v, i) => {
+        const x = (i / (maxPoints - 1)) * canvas.width;
+        const y = canvas.height - (Math.max(0, Math.min(90, v)) / 90) * (canvas.height - 20) - 10;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", async () => {
+      try {
+        document.getElementById("status").textContent = "Ricerca...";
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: "BinoPushTo-Sim" }],
+          optionalServices: [SERVICE_UUID]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(SERVICE_UUID);
+        const characteristic = await service.getCharacteristic(CHAR_UUID);
+
+        await characteristic.startNotifications();
+        document.getElementById("status").textContent = "Connesso";
+
+        characteristic.addEventListener("characteristicvaluechanged", (event) => {
+          const text = new TextDecoder().decode(event.target.value).trim();
+          const parts = text.split(",");
+          if (parts.length < 5) return;
+
+          const az = parseFloat(parts[0]);
+          const alt = parseFloat(parts[1]);
+          const cal = parts[2];
+          const vbat = parts[3];
+          const temp = parts[4];
+
+          document.getElementById("az").textContent = az.toFixed(1) + "°";
+          document.getElementById("alt").textContent = alt.toFixed(1) + "°";
+          document.getElementById("cal").textContent = cal;
+          document.getElementById("vbat").textContent = vbat;
+          document.getElementById("temp").textContent = temp;
+
+          azHistory.push(az);
+          altHistory.push(alt);
+          if (azHistory.length > maxPoints) azHistory.shift();
+          if (altHistory.length > maxPoints) altHistory.shift();
+          drawChart();
+        });
+      } catch (err) {
+        document.getElementById("status").textContent = "Errore: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
