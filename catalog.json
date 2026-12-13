@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Casa",
+    "kind": "geo",
+    "lat": 41.07320,
+    "lon": 14.33180,
+    "alt": 60.0,
+    "tag": "Terrestre"
+  },
+  {
+    "name": "Torre Panoramica",
+    "kind": "geo",
+    "lat": 41.08150,
+    "lon": 14.34520,
+    "alt": 185.0,
+    "tag": "Terrestre"
+  },
+  {
+    "name": "Vega",
+    "kind": "celestial",
+    "raHours": 18.6156,
+    "decDeg": 38.7837,
+    "tag": "Stella"
+  },
+  {
+    "name": "Sirio",
+    "kind": "celestial",
+    "raHours": 6.7525,
+    "decDeg": -16.7161,
+    "tag": "Stella"
+  },
+  {
+    "name": "Marte (rif. coord.)",
+    "kind": "celestial",
+    "raDeg": 115.4000,
+    "decDeg": 22.1500,
+    "tag": "Cielo"
+  }
+]
