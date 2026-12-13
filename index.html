@@ -3,173 +3,465 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>BinoPushTo BLE Dashboard</title>
+  <title>BinoPushTo Pro — BLE Dashboard</title>
   <style>
-    :root { --bg:#0f172a; --card:#1e293b; --txt:#f8fafc; --mut:#94a3b8; --acc:#38bdf8; --ok:#22c55e; }
-    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--txt); padding:12px; }
-    .card { background:var(--card); border-radius:12px; padding:12px; margin-bottom:12px; }
-    h2 { margin:0 0 8px; font-size:1.05rem; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-    button, select, input { background:#0f172a; color:var(--txt); border:1px solid #334155; border-radius:8px; padding:8px 10px; font-size:0.95rem; }
-    button.primary { background:var(--acc); color:#04131d; font-weight:700; border:none; }
-    button.ok { background:var(--ok); color:#052e16; font-weight:700; border:none; }
-    .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
-    .box { background:#0f172a; padding:8px; border-radius:8px; }
-    .val { font-size:1.2rem; font-weight:700; }
-    .lbl { font-size:0.75rem; color:var(--mut); }
-    .target-banner { padding:10px; border-radius:8px; background:#0f172a; border:2px solid #334155; text-align:center; font-weight:700; }
-    .locked { background:#14532d; border-color:var(--ok); color:#dcfce7; }
-    .item { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#0f172a; padding:8px; border-radius:8px; margin-top:6px; font-size:0.88rem; }
-    small { color:var(--mut); display:block; }
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card2: #1e293b;
+      --txt: #f8fafc;
+      --mut: #94a3b8;
+      --acc: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bdr: #293548;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--txt);
+      padding: 12px;
+      line-height: 1.35;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    h2 { margin: 0 0 10px; font-size: 1rem; color: #e2e8f0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, select, input {
+      background: var(--card2);
+      color: var(--txt);
+      border: 1px solid #3b4c66;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 0.92rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--acc); color: #04131d; border: none; }
+    button.ok { background: var(--ok); color: #052e16; border: none; }
+    button.ghost { background: transparent; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--card2);
+      color: var(--mut);
+      border: 1px solid var(--bdr);
+    }
+    .pill.on { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat { background: var(--card2); border-radius: 10px; padding: 10px; text-align: center; }
+    .stat .k { font-size: 0.72rem; color: var(--mut); letter-spacing: 0.04em; }
+    .stat .v { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+
+    /* Guida con frecce laterali */
+    .guide {
+      display: grid;
+      grid-template-columns: 64px 1fr 64px;
+      gap: 10px;
+      align-items: center;
+      background: var(--card2);
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .guide.locked {
+      border-color: var(--ok);
+      background: rgba(34, 197, 94, 0.14);
+    }
+    .arrow-box {
+      height: 58px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #475569;
+      transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .arrow-box.active {
+      background: var(--acc);
+      color: #04131d;
+      border-color: var(--acc);
+      transform: scale(1.05);
+    }
+    .guide-mid { text-align: center; }
+    .guide-title { font-weight: 800; font-size: 1rem; }
+    .guide-sub { font-size: 0.85rem; color: var(--mut); margin-top: 3px; }
+    .pitch-row { margin-top: 8px; display: flex; justify-content: center; gap: 10px; align-items: center; font-size: 0.88rem; }
+    .pitch-badge {
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      font-weight: 700;
+    }
+    .pitch-badge.active { background: var(--warn); color: #1f1300; border-color: var(--warn); }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--card2);
+      border: 1px solid var(--bdr);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .item strong { font-size: 0.96rem; }
+    .item small { display: block; color: var(--mut); font-size: 0.8rem; margin-top: 2px; }
+    .hide { display: none; }
   </style>
 </head>
 <body>
+<div class="wrap">
+
+  <!-- Connessione e Tolleranza / Campo Visivo -->
   <div class="card">
-    <h2>Connessione BLE (XIAO ESP32-C6)</h2>
-    <div class="row">
+    <div class="hdr">
+      <h1>BinoPushTo Pro</h1>
+      <div class="row">
+        <span id="blePill" class="pill">BLE: Disconnesso</span>
+        <span id="accPill" class="pill">Acc: -</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px;">
       <button id="btnConnect" class="primary">Connetti BLE</button>
-      <span id="connStatus" class="lbl">Disconnesso</span>
       <button id="btnSyncTime">Sync Ora UTC</button>
+      <label class="row" style="font-size:0.85rem; color:var(--mut);">
+        Tolleranza / FOV (°):
+        <input id="tolInput" type="number" min="0.5" max="20" step="0.5" value="2.0" style="width:76px;" />
+      </label>
+      <button id="btnApplyTol">Imposta Tol</button>
+    </div>
+    <div style="margin-top:8px; font-size:0.8rem; color:var(--mut);">
+      Quaternioni (w, x, y, z): <span id="quatVal">1.0000, 0.0000, 0.0000, 0.0000</span>
     </div>
   </div>
 
+  <!-- Angoli + Guida con Frecce Laterali -->
   <div class="card">
-    <div id="lockBanner" class="target-banner">STATO: LIBERO</div>
-    <div class="grid3" style="margin-top:8px;">
-      <div class="box"><div class="lbl">YAW</div><div id="yaw" class="val">0.0°</div></div>
-      <div class="box"><div class="lbl">PITCH</div><div id="pitch" class="val">0.0°</div></div>
-      <div class="box"><div class="lbl">ROLL</div><div id="roll" class="val">0.0°</div></div>
+    <div class="grid3">
+      <div class="stat"><div class="k">YAW (AZ)</div><div id="yawVal" class="v">0.0°</div></div>
+      <div class="stat"><div class="k">PITCH (EL)</div><div id="pitchVal" class="v">0.0°</div></div>
+      <div class="stat"><div class="k">ROLL</div><div id="rollVal" class="v">0.0°</div></div>
     </div>
-    <div style="margin-top:8px; font-size:0.85rem; color:var(--mut);">
-      Quaternioni (w, x, y, z): <span id="quat">1.0000, 0.0000, 0.0000, 0.0000</span> | Acc: <span id="acc">0</span>
+
+    <div id="guideBox" class="guide">
+      <div id="arrLeft" class="arrow-box">←</div>
+      <div class="guide-mid">
+        <div id="guideTitle" class="guide-title">MODALITÀ LIBERA</div>
+        <div id="guideSub" class="guide-sub">Seleziona un target o usa lo zero relativo</div>
+        <div class="pitch-row">
+          <span id="pitchDownBadge" class="pitch-badge">↓ Abbassa</span>
+          <span id="errSummary">dYaw -- | dPitch --</span>
+          <span id="pitchUpBadge" class="pitch-badge">↑ Alza</span>
+        </div>
+      </div>
+      <div id="arrRight" class="arrow-box">→</div>
     </div>
-    <div style="margin-top:4px; font-size:0.85rem;">
-      Errore target: <span id="errText">--</span>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <button id="btnZero">Zero Relativo</button>
-      <select id="selMode">
+
+    <div class="row" style="margin-top:10px;">
+      <button id="btnZeroYaw">Zero Solo Yaw</button>
+      <button id="btnZeroAll">Zero Y/P/R</button>
+      <select id="modeSel">
         <option value="0">Modo: LIBERO</option>
         <option value="1">Modo: RELATIVO</option>
         <option value="2">Modo: TARGET</option>
       </select>
-      <select id="selUnit">
-        <option value="0">Gradi Dec (DD)</option>
-        <option value="1">DMS / HMS</option>
+      <select id="unitSel">
+        <option value="0">Display: Gradi Dec</option>
+        <option value="1">Display: DMS / HMS</option>
       </select>
     </div>
   </div>
 
+  <!-- Posizione Osservatore (GPS automatico + Dec / DMS) -->
   <div class="card">
-    <h2>Posizione Osservatore (per puntamento)</h2>
-    <div class="row">
-      <input id="obsLat" type="number" step="any" placeholder="Lat (°)" style="width:110px;" />
-      <input id="obsLon" type="number" step="any" placeholder="Lon (°)" style="width:110px;" />
-      <input id="obsAlt" type="number" step="any" placeholder="Quota (m)" style="width:95px;" />
-      <button id="btnSaveObs">Salva Pos</button>
+    <h2>Posizione Osservatore</h2>
+    <div class="row" style="margin-bottom:8px;">
+      <button id="btnGps" class="primary">Usa GPS Attuale</button>
+      <select id="obsFormat">
+        <option value="dec">Gradi Decimali (≥ 3 dec)</option>
+        <option value="dms">Gradi Minuti Secondi (DMS)</option>
+      </select>
+      <button id="btnSendObs" class="ok">Invia Posizione</button>
+      <span id="gpsMsg" style="font-size:0.82rem; color:var(--mut);"></span>
+    </div>
+
+    <div id="obsDecBox" class="row">
+      <input id="obsLatDec" type="number" step="0.0001" placeholder="Lat (° es. 41.0732)" style="width:145px;" />
+      <input id="obsLonDec" type="number" step="0.0001" placeholder="Lon (° es. 14.3318)" style="width:145px;" />
+      <input id="obsAltDec" type="number" step="0.1" placeholder="Quota (m)" style="width:110px;" />
+    </div>
+
+    <div id="obsDmsBox" class="hide" style="display:none; gap:8px; flex-wrap:wrap;">
+      <div class="row">
+        <span style="font-size:0.82rem; color:var(--mut); width:46px;">Lat:</span>
+        <input id="obsLatD" type="number" step="1" placeholder="Deg" style="width:72px;" />
+        <input id="obsLatM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:68px;" />
+        <input id="obsLatS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:82px;" />
+      </div>
+      <div class="row">
+        <span style="font-size:0.82rem; color:var(--mut); width:46px;">Lon:</span>
+        <input id="obsLonD" type="number" step="1" placeholder="Deg" style="width:72px;" />
+        <input id="obsLonM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:68px;" />
+        <input id="obsLonS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:82px;" />
+        <input id="obsAltDms" type="number" step="0.1" placeholder="Quota m" style="width:92px;" />
+      </div>
     </div>
   </div>
 
+  <!-- Inserimento Target (Geografico Dec/DMS o Celeste) + Catalogo JSON -->
   <div class="card">
-    <h2>Menu Coordinate (Aggiungi / Modifica / Lista)</h2>
+    <h2>Nuovo / Modifica Target</h2>
     <div class="row">
-      <input id="tName" type="text" maxlength="15" placeholder="Nome (es. Casa, Vega)" style="width:140px;" />
+      <input id="tName" type="text" maxlength="15" placeholder="Nome oggetto" style="width:155px;" />
       <select id="tKind">
-        <option value="0">Geografica (Lat/Lon/Alt)</option>
-        <option value="1">Celeste (RA° / Dec°)</option>
+        <option value="0">Terrestre (Geografico)</option>
+        <option value="1">Celeste (RA / Dec)</option>
+      </select>
+      <select id="tCoordFmt">
+        <option value="dec">Decimali (0.0001°)</option>
+        <option value="dms">DMS / HMS</option>
       </select>
     </div>
-    <div class="row" style="margin-top:6px;">
-      <input id="tA" type="number" step="any" placeholder="Lat / RA (deg)" style="width:115px;" />
-      <input id="tB" type="number" step="any" placeholder="Lon / Dec (deg)" style="width:115px;" />
-      <input id="tC" type="number" step="any" placeholder="Quota m (Geo)" style="width:95px;" />
+
+    <!-- Campi Geografici Decimali -->
+    <div id="geoDecFields" class="row" style="margin-top:8px;">
+      <input id="geoLatDec" type="number" step="0.0001" placeholder="Lat (° ≥ 3 dec)" style="width:140px;" />
+      <input id="geoLonDec" type="number" step="0.0001" placeholder="Lon (° ≥ 3 dec)" style="width:140px;" />
+      <input id="geoAltDec" type="number" step="0.1" placeholder="Quota (m)" style="width:110px;" />
     </div>
-    <div class="row" style="margin-top:8px;">
-      <input id="editIdx" type="hidden" value="-1" />
-      <button id="btnSaveTarget" class="ok">Salva Punto</button>
-      <button id="btnCancelEdit">Pulisci</button>
+
+    <!-- Campi Geografici DMS -->
+    <div id="geoDmsFields" class="hide" style="margin-top:8px;">
+      <div class="row">
+        <span style="font-size:0.82rem; color:var(--mut); width:46px;">Lat:</span>
+        <input id="geoLatD" type="number" step="1" placeholder="Deg" style="width:72px;" />
+        <input id="geoLatM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:68px;" />
+        <input id="geoLatS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:82px;" />
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <span style="font-size:0.82rem; color:var(--mut); width:46px;">Lon:</span>
+        <input id="geoLonD" type="number" step="1" placeholder="Deg" style="width:72px;" />
+        <input id="geoLonM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:68px;" />
+        <input id="geoLonS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:82px;" />
+        <input id="geoAlt2" type="number" step="0.1" placeholder="Quota m" style="width:92px;" />
+      </div>
     </div>
-    <div id="targetList" style="margin-top:8px;"></div>
+
+    <!-- Campi Celesti (RA in h/m/s o deg, Dec in deg o DMS) -->
+    <div id="celFields" class="hide" style="margin-top:8px;">
+      <div class="row">
+        <span style="font-size:0.82rem; color:var(--mut); width:58px;">RA (HMS):</span>
+        <input id="raH" type="number" min="0" max="23" step="1" placeholder="Ore" style="width:70px;" />
+        <input id="raM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:70px;" />
+        <input id="raS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:84px;" />
+        <span style="font-size:0.82rem; color:var(--mut);">oppure RA°:</span>
+        <input id="raDegIn" type="number" step="0.0001" placeholder="0..360°" style="width:105px;" />
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <span style="font-size:0.82rem; color:var(--mut); width:58px;">Dec:</span>
+        <input id="decDegIn" type="number" step="0.0001" placeholder="Dec (° -90..+90)" style="width:130px;" />
+        <span style="font-size:0.82rem; color:var(--mut);">oppure DMS:</span>
+        <input id="decD" type="number" step="1" placeholder="Deg" style="width:70px;" />
+        <input id="decM" type="number" min="0" max="59" step="1" placeholder="Min" style="width:66px;" />
+        <input id="decS" type="number" min="0" max="59.99" step="0.01" placeholder="Sec" style="width:80px;" />
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px;">
+      <input id="editSlot" type="hidden" value="-1" />
+      <button id="btnSaveTarget" class="ok">Salva su ESP32</button>
+      <button id="btnResetForm" class="ghost">Pulisci Campi</button>
+    </div>
   </div>
+
+  <!-- Catalogo JSON Esterno + Lista Salvata su ESP32 -->
+  <div class="card">
+    <h2>Catalogo Esterno (catalog.json)</h2>
+    <div class="row">
+      <button id="btnReloadJson">Ricarica catalog.json</button>
+      <label class="pill" style="cursor:pointer;">
+        Importa file .json
+        <input id="fileJsonInput" type="file" accept=".json,application/json" class="hide" />
+      </label>
+      <button id="btnPushCatalog" class="primary">Invia Catalogo a ESP32</button>
+      <span id="catMsg" style="font-size:0.82rem; color:var(--mut);"></span>
+    </div>
+    <div id="catalogList"></div>
+  </div>
+
+  <div class="card">
+    <h2>Target Salvati su ESP32 (NVS)</h2>
+    <div id="espTargetList"></div>
+  </div>
+
+</div>
 
 <script>
 const SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 const TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 
-let rxChar = null;
-let unitMode = 0;
-let targets = [];
-let lineBuf = "";
+const FALLBACK_CATALOG = [
+  { name: "Casa", kind: "geo", lat: 41.07320, lon: 14.33180, alt: 60.0, tag: "Terrestre" },
+  { name: "Vega", kind: "celestial", raHours: 18.6156, decDeg: 38.7837, tag: "Stella" }
+];
 
-function fmtAngle(deg, isRa=false) {
-  if (unitMode === 0) return deg.toFixed(2) + "°";
+let rxChar = null;
+let lineBuf = "";
+let unitMode = 0;
+let catalog = [];
+let espTargets = [];
+
+function dmsToDeg(d, m, s) {
+  const deg = parseFloat(d) || 0;
+  const min = Math.abs(parseFloat(m) || 0);
+  const sec = Math.abs(parseFloat(s) || 0);
+  const sign = (deg < 0 || Object.is(deg, -0)) ? -1 : 1;
+  return sign * (Math.abs(deg) + min / 60.0 + sec / 3600.0);
+}
+
+function hmsToDeg(h, m, s) {
+  const hrs = dmsToDeg(h, m, s);
+  return (((hrs * 15.0) % 360.0) + 360.0) % 360.0;
+}
+
+function fmtAngle(deg, isRa = false) {
+  if (unitMode === 0) return Number(deg).toFixed(4) + "°";
   if (isRa) {
-    const hTotal = (((deg % 360) + 360) % 360) / 15.0;
-    const h = Math.floor(hTotal);
-    const mTotal = (hTotal - h) * 60.0;
-    const m = Math.floor(mTotal);
-    const s = ((mTotal - m) * 60.0).toFixed(1);
+    const hTot = (((Number(deg) % 360) + 360) % 360) / 15.0;
+    const h = Math.floor(hTot);
+    const mTot = (hTot - h) * 60;
+    const m = Math.floor(mTot);
+    const s = ((mTot - m) * 60).toFixed(1);
     return `${h}h ${m}m ${s}s`;
   }
-  const sign = deg < 0 ? "-" : "";
-  const abs = Math.abs(deg);
+  const v = Number(deg);
+  const sign = v < 0 ? "-" : "";
+  const abs = Math.abs(v);
   const d = Math.floor(abs);
-  const mTotal = (abs - d) * 60.0;
-  const m = Math.floor(mTotal);
-  const s = ((mTotal - m) * 60.0).toFixed(1);
+  const mTot = (abs - d) * 60;
+  const m = Math.floor(mTot);
+  const s = ((mTot - m) * 60).toFixed(1);
   return `${sign}${d}° ${m}' ${s}"`;
 }
 
-async function sendCmd(str) {
+async function sendCmd(cmd) {
   if (!rxChar) return;
-  const enc = new TextEncoder().encode(str + "\n");
+  const data = new TextEncoder().encode(cmd + "\n");
   if (rxChar.writeValueWithoutResponse) {
-    await rxChar.writeValueWithoutResponse(enc);
+    await rxChar.writeValueWithoutResponse(data);
   } else {
-    await rxChar.writeValue(enc);
+    await rxChar.writeValue(data);
   }
 }
 
-function handleLine(line) {
+function updateFormVisibility() {
+  const kind = document.getElementById("tKind").value;
+  const fmt = document.getElementById("tCoordFmt").value;
+  const obsFmt = document.getElementById("obsFormat").value;
+
+  document.getElementById("obsDecBox").style.display = (obsFmt === "dec") ? "flex" : "none";
+  document.getElementById("obsDmsBox").style.display = (obsFmt === "dms") ? "flex" : "none";
+
+  document.getElementById("geoDecFields").classList.toggle("hide", !(kind === "0" && fmt === "dec"));
+  document.getElementById("geoDmsFields").classList.toggle("hide", !(kind === "0" && fmt === "dms"));
+  document.getElementById("celFields").classList.toggle("hide", kind !== "1");
+}
+
+function updateGuideArrows(mode, eYaw, ePitch, locked) {
+  const tol = Math.max(0.2, parseFloat(document.getElementById("tolInput").value) || 2.0);
+  const box = document.getElementById("guideBox");
+  const left = document.getElementById("arrLeft");
+  const right = document.getElementById("arrRight");
+  const upB = document.getElementById("pitchUpBadge");
+  const dnB = document.getElementById("pitchDownBadge");
+  const title = document.getElementById("guideTitle");
+  const sub = document.getElementById("guideSub");
+  const errSum = document.getElementById("errSummary");
+
+  left.classList.remove("active");
+  right.classList.remove("active");
+  upB.classList.remove("active");
+  dnB.classList.remove("active");
+  box.classList.remove("locked");
+
+  if (mode === 0) {
+    title.textContent = "MODALITÀ LIBERA";
+    sub.textContent = "Lettura diretta sensore BNO085";
+    errSum.textContent = "dYaw -- | dPitch --";
+    return;
+  }
+
+  errSum.textContent = `dYaw ${eYaw >= 0 ? "+" : ""}${eYaw.toFixed(1)}° | dPitch ${ePitch >= 0 ? "+" : ""}${ePitch.toFixed(1)}°`;
+
+  if (locked) {
+    box.classList.add("locked");
+    title.textContent = ">> IN TARGET / ALLINEATO <<";
+    sub.textContent = `Entro tolleranza ±${tol.toFixed(1)}°`;
+    return;
+  }
+
+  title.textContent = (mode === 1) ? "PUNTAMENTO RELATIVO" : "PUNTAMENTO TARGET";
+  sub.textContent = "Segui le frecce per centrare il bersaglio";
+
+  if (Math.abs(eYaw) > tol) {
+    if (eYaw > 0) right.classList.add("active");
+    else left.classList.add("active");
+  }
+  if (Math.abs(ePitch) > tol) {
+    if (ePitch > 0) upB.classList.add("active");
+    else dnB.classList.add("active");
+  }
+}
+
+function handleTelemetryLine(line) {
   if (line.startsWith("T:")) {
     const p = line.slice(2).split(",");
     if (p.length >= 16) {
       const yaw = parseFloat(p[0]), pitch = parseFloat(p[1]), roll = parseFloat(p[2]);
       const qw = parseFloat(p[3]), qx = parseFloat(p[4]), qy = parseFloat(p[5]), qz = parseFloat(p[6]);
-      const acc = p[7], mode = parseInt(p[8], 10);
+      const acc = p[7];
+      const mode = parseInt(p[8], 10);
       unitMode = parseInt(p[9], 10);
-      const tAz = parseFloat(p[11]), tEl = parseFloat(p[12]);
       const eYaw = parseFloat(p[13]), ePitch = parseFloat(p[14]);
       const locked = p[15] === "1";
 
-      document.getElementById("yaw").textContent = yaw.toFixed(1) + "°";
-      document.getElementById("pitch").textContent = pitch.toFixed(1) + "°";
-      document.getElementById("roll").textContent = roll.toFixed(1) + "°";
-      document.getElementById("quat").textContent = `${qw.toFixed(3)}, ${qx.toFixed(3)}, ${qy.toFixed(3)}, ${qz.toFixed(3)}`;
-      document.getElementById("acc").textContent = acc;
-      document.getElementById("selMode").value = String(mode);
-      document.getElementById("selUnit").value = String(unitMode);
+      document.getElementById("yawVal").textContent = yaw.toFixed(1) + "°";
+      document.getElementById("pitchVal").textContent = pitch.toFixed(1) + "°";
+      document.getElementById("rollVal").textContent = roll.toFixed(1) + "°";
+      document.getElementById("quatVal").textContent = `${qw.toFixed(4)}, ${qx.toFixed(4)}, ${qy.toFixed(4)}, ${qz.toFixed(4)}`;
+      document.getElementById("accPill").textContent = "Acc: " + acc;
+      document.getElementById("modeSel").value = String(mode);
+      document.getElementById("unitSel").value = String(unitMode);
 
-      const banner = document.getElementById("lockBanner");
-      if (locked) {
-        banner.textContent = ">> IN TARGET / ALLINEATO <<";
-        banner.className = "target-banner locked";
-      } else {
-        const mNames = ["LIBERO", "RELATIVO", "TARGET"];
-        banner.textContent = "STATO: " + (mNames[mode] || "LIBERO");
-        banner.className = "target-banner";
-      }
-
-      document.getElementById("errText").textContent =
-        (mode === 0) ? "--" : `dYaw ${eYaw.toFixed(1)}°, dPitch ${ePitch.toFixed(1)}° (Az ${tAz.toFixed(1)}°, El ${tEl.toFixed(1)}°)`;
+      updateGuideArrows(mode, eYaw, ePitch, locked);
     }
   } else if (line === "L_BEGIN") {
-    targets = [];
+    espTargets = [];
   } else if (line.startsWith("L_ITEM:")) {
     const parts = line.slice(7).split("|");
     if (parts.length >= 6) {
-      targets.push({
+      espTargets.push({
         idx: parseInt(parts[0], 10),
         name: parts[1],
         kind: parseInt(parts[2], 10),
@@ -179,48 +471,258 @@ function handleLine(line) {
       });
     }
   } else if (line === "L_END") {
-    renderTargets();
+    renderEspTargets();
   }
 }
 
-function renderTargets() {
-  const wrap = document.getElementById("targetList");
+function normalizeCatalogItem(raw) {
+  const isCel = raw.kind === "celestial" || raw.kind === 1 || raw.raHours !== undefined || raw.raDeg !== undefined;
+  if (isCel) {
+    const raDeg = (raw.raDeg !== undefined)
+      ? Number(raw.raDeg)
+      : ((((Number(raw.raHours || 0) * 15.0) % 360) + 360) % 360);
+    const decDeg = Number(raw.decDeg ?? raw.dec ?? 0);
+    return {
+      name: String(raw.name || "Astro").slice(0, 15),
+      kind: 1,
+      a: raDeg,
+      b: decDeg,
+      c: 0,
+      meta: `CEL · RA ${fmtAngle(raDeg, true)} · Dec ${fmtAngle(decDeg)}`
+    };
+  }
+  const lat = Number(raw.lat ?? raw.a ?? 0);
+  const lon = Number(raw.lon ?? raw.b ?? 0);
+  const alt = Number(raw.alt ?? raw.c ?? 0);
+  return {
+    name: String(raw.name || "Punto").slice(0, 15),
+    kind: 0,
+    a: lat,
+    b: lon,
+    c: alt,
+    meta: `GEO · ${lat.toFixed(4)}°, ${lon.toFixed(4)}° (${alt.toFixed(0)}m)`
+  };
+}
+
+function renderCatalog() {
+  const wrap = document.getElementById("catalogList");
   wrap.innerHTML = "";
-  targets.forEach(t => {
+  catalog.forEach((item, i) => {
     const div = document.createElement("div");
     div.className = "item";
-    const desc = (t.kind === 0)
-      ? `GEO | Lat ${fmtAngle(t.a)} · Lon ${fmtAngle(t.b)} · ${t.c}m`
-      : `CEL | RA ${fmtAngle(t.a, true)} · Dec ${fmtAngle(t.b)}`;
     div.innerHTML = `
-      <div><strong>${t.name}</strong><small>${desc}</small></div>
+      <div><strong>${item.name}</strong><small>${item.meta}</small></div>
       <div class="row">
-        <button onclick="selectT(${t.idx})">Punta</button>
-        <button onclick="editT(${t.idx})">Mod</button>
-        <button onclick="delT(${t.idx})">Del</button>
+        <button class="ok" onclick="addCatalogToEsp(${i})">Salva & Punta</button>
       </div>`;
     wrap.appendChild(div);
   });
 }
 
-window.selectT = (idx) => sendCmd("SEL:" + idx);
-window.delT = (idx) => sendCmd("DEL:" + idx);
-window.editT = (idx) => {
-  const t = targets.find(x => x.idx === idx);
-  if (!t) return;
-  document.getElementById("editIdx").value = String(t.idx);
-  document.getElementById("tName").value = t.name;
-  document.getElementById("tKind").value = String(t.kind);
-  document.getElementById("tA").value = String(t.a);
-  document.getElementById("tB").value = String(t.b);
-  document.getElementById("tC").value = String(t.c);
+function renderEspTargets() {
+  const wrap = document.getElementById("espTargetList");
+  wrap.innerHTML = "";
+  espTargets.forEach((t) => {
+    const div = document.createElement("div");
+    div.className = "item";
+    const desc = (t.kind === 1)
+      ? `CEL · RA ${fmtAngle(t.a, true)} · Dec ${fmtAngle(t.b)}`
+      : `GEO · ${fmtAngle(t.a)} · ${fmtAngle(t.b)} (${t.c.toFixed(1)}m)`;
+    div.innerHTML = `
+      <div><strong>${t.name}</strong><small>${desc}</small></div>
+      <div class="row">
+        <button class="primary" onclick="sendCmd('SEL:' + ${t.idx})">Punta</button>
+        <button onclick="loadTargetIntoEditor(${t.idx})">Modifica</button>
+        <button onclick="sendCmd('DEL:' + ${t.idx})">Elimina</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+}
+
+async function loadCatalogJson() {
+  const msg = document.getElementById("catMsg");
+  try {
+    const res = await fetch("./catalog.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("JSON non è un array");
+    catalog = data.map(normalizeCatalogItem);
+    msg.textContent = `Caricati ${catalog.length} oggetti da catalog.json`;
+  } catch (e) {
+    catalog = FALLBACK_CATALOG.map(normalizeCatalogItem);
+    msg.textContent = "Catalogo locale di riserva attivo (" + e.message + ")";
+  }
+  renderCatalog();
+}
+
+window.addCatalogToEsp = async (i) => {
+  const it = catalog[i];
+  if (!it) return;
+  await sendCmd(`ADD:${it.name}|${it.kind}|${it.a}|${it.b}|${it.c}`);
+  if (rxChar) {
+    const lastIdx = espTargets.length;
+    await sendCmd(`SEL:${lastIdx}`);
+  }
 };
 
+window.loadTargetIntoEditor = (idx) => {
+  const t = espTargets.find(x => x.idx === idx);
+  if (!t) return;
+  document.getElementById("editSlot").value = String(t.idx);
+  document.getElementById("tName").value = t.name;
+  document.getElementById("tKind").value = String(t.kind);
+  document.getElementById("tCoordFmt").value = "dec";
+  updateFormVisibility();
+  if (t.kind === 1) {
+    document.getElementById("raDegIn").value = t.a.toFixed(4);
+    document.getElementById("decDegIn").value = t.b.toFixed(4);
+  } else {
+    document.getElementById("geoLatDec").value = t.a.toFixed(4);
+    document.getElementById("geoLonDec").value = t.b.toFixed(4);
+    document.getElementById("geoAltDec").value = t.c.toFixed(1);
+  }
+};
+
+document.getElementById("btnPushCatalog").addEventListener("click", async () => {
+  for (const it of catalog.slice(0, 12)) {
+    await sendCmd(`ADD:${it.name}|${it.kind}|${it.a}|${it.b}|${it.c}`);
+  }
+  document.getElementById("catMsg").textContent = "Catalogo inviato a ESP32";
+});
+
+document.getElementById("fileJsonInput").addEventListener("change", (e) => {
+  const f = e.target.files?.[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const arr = JSON.parse(String(r.result));
+      if (Array.isArray(arr)) {
+        catalog = arr.map(normalizeCatalogItem);
+        renderCatalog();
+        document.getElementById("catMsg").textContent = `Importati ${catalog.length} oggetti da ${f.name}`;
+      }
+    } catch (err) {
+      document.getElementById("catMsg").textContent = "JSON non valido: " + err.message;
+    }
+  };
+  r.readAsText(f);
+});
+
+document.getElementById("btnReloadJson").addEventListener("click", loadCatalogJson);
+document.getElementById("tKind").addEventListener("change", updateFormVisibility);
+document.getElementById("tCoordFmt").addEventListener("change", updateFormVisibility);
+document.getElementById("obsFormat").addEventListener("change", updateFormVisibility);
+
+document.getElementById("btnGps").addEventListener("click", () => {
+  const msg = document.getElementById("gpsMsg");
+  if (!navigator.geolocation) {
+    msg.textContent = "GPS non supportato dal browser";
+    return;
+  }
+  msg.textContent = "Acquisizione GPS...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      const alt = pos.coords.altitude ?? 0;
+      document.getElementById("obsFormat").value = "dec";
+      updateFormVisibility();
+      document.getElementById("obsLatDec").value = lat.toFixed(5);
+      document.getElementById("obsLonDec").value = lon.toFixed(5);
+      document.getElementById("obsAltDec").value = Number(alt).toFixed(1);
+      msg.textContent = `GPS ok (±${Math.round(pos.coords.accuracy)}m)`;
+    },
+    (err) => { msg.textContent = "Errore GPS: " + err.message; },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+document.getElementById("btnSendObs").addEventListener("click", async () => {
+  const fmt = document.getElementById("obsFormat").value;
+  let lat, lon, alt;
+  if (fmt === "dms") {
+    lat = dmsToDeg(obsLatD.value, obsLatM.value, obsLatS.value);
+    lon = dmsToDeg(obsLonD.value, obsLonM.value, obsLonS.value);
+    alt = parseFloat(obsAltDms.value) || 0;
+  } else {
+    lat = parseFloat(obsLatDec.value) || 0;
+    lon = parseFloat(obsLonDec.value) || 0;
+    alt = parseFloat(obsAltDec.value) || 0;
+  }
+  await sendCmd(`OBS:${lat.toFixed(6)}|${lon.toFixed(6)}|${alt.toFixed(2)}`);
+  document.getElementById("gpsMsg").textContent = "Posizione inviata";
+});
+
+document.getElementById("btnSaveTarget").addEventListener("click", async () => {
+  const slot = parseInt(document.getElementById("editSlot").value, 10);
+  const name = (document.getElementById("tName").value || "Oggetto").replace(/\|/g, "").trim();
+  const kind = parseInt(document.getElementById("tKind").value, 10);
+  const fmt = document.getElementById("tCoordFmt").value;
+
+  let a = 0, b = 0, c = 0;
+  if (kind === 1) {
+    const rawDeg = parseFloat(document.getElementById("raDegIn").value);
+    if (!Number.isNaN(rawDeg) && document.getElementById("raDegIn").value !== "") {
+      a = (((rawDeg % 360) + 360) % 360);
+    } else {
+      a = hmsToDeg(raH.value, raM.value, raS.value);
+    }
+    const rawDec = parseFloat(document.getElementById("decDegIn").value);
+    if (!Number.isNaN(rawDec) && document.getElementById("decDegIn").value !== "") {
+      b = rawDec;
+    } else {
+      b = dmsToDeg(decD.value, decM.value, decS.value);
+    }
+  } else {
+    if (fmt === "dms") {
+      a = dmsToDeg(geoLatD.value, geoLatM.value, geoLatS.value);
+      b = dmsToDeg(geoLonD.value, geoLonM.value, geoLonS.value);
+      c = parseFloat(geoAlt2.value) || 0;
+    } else {
+      a = parseFloat(geoLatDec.value) || 0;
+      b = parseFloat(geoLonDec.value) || 0;
+      c = parseFloat(geoAltDec.value) || 0;
+    }
+  }
+
+  if (slot >= 0) {
+    await sendCmd(`UPD:${slot}|${name}|${kind}|${a.toFixed(6)}|${b.toFixed(6)}|${c.toFixed(2)}`);
+  } else {
+    await sendCmd(`ADD:${name}|${kind}|${a.toFixed(6)}|${b.toFixed(6)}|${c.toFixed(2)}`);
+  }
+  document.getElementById("editSlot").value = "-1";
+});
+
+document.getElementById("btnResetForm").addEventListener("click", () => {
+  document.getElementById("editSlot").value = "-1";
+  document.querySelectorAll("input[type='text'], input[type='number']").forEach(el => {
+    if (el.id !== "tolInput") el.value = "";
+  });
+});
+
+document.getElementById("btnApplyTol").addEventListener("click", () => {
+  const tol = Math.max(0.2, Math.min(25, parseFloat(document.getElementById("tolInput").value) || 2.0));
+  sendCmd("TOL:" + tol.toFixed(2));
+});
+
+document.getElementById("btnZeroYaw").addEventListener("click", () => sendCmd("ZERO_YAW"));
+document.getElementById("btnZeroAll").addEventListener("click", () => sendCmd("ZERO_ALL"));
+document.getElementById("modeSel").addEventListener("change", (e) => sendCmd("MODE:" + e.target.value));
+document.getElementById("unitSel").addEventListener("change", (e) => sendCmd("UNIT:" + e.target.value));
+document.getElementById("btnSyncTime").addEventListener("click", () => sendCmd("TIME:" + Math.floor(Date.now() / 1000)));
+
 document.getElementById("btnConnect").addEventListener("click", async () => {
+  const pill = document.getElementById("blePill");
   try {
     const dev = await navigator.bluetooth.requestDevice({
       filters: [{ name: "BinoPushTo-C6" }],
       optionalServices: [SERVICE_UUID]
+    });
+    dev.addEventListener("gattserverdisconnected", () => {
+      rxChar = null;
+      pill.textContent = "BLE: Disconnesso";
+      pill.classList.remove("on");
     });
     const server = await dev.gatt.connect();
     const svc = await server.getPrimaryService(SERVICE_UUID);
@@ -229,56 +731,24 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
     await txChar.startNotifications();
     txChar.addEventListener("characteristicvaluechanged", (e) => {
       lineBuf += new TextDecoder().decode(e.target.value);
-      let idx;
-      while ((idx = lineBuf.indexOf("\n")) >= 0) {
-        const l = lineBuf.slice(0, idx).trim();
-        lineBuf = lineBuf.slice(idx + 1);
-        if (l) handleLine(l);
+      let nl;
+      while ((nl = lineBuf.indexOf("\n")) >= 0) {
+        const l = lineBuf.slice(0, nl).trim();
+        lineBuf = lineBuf.slice(nl + 1);
+        if (l) handleTelemetryLine(l);
       }
     });
-    document.getElementById("connStatus").textContent = "Connesso";
+    pill.textContent = "BLE: Connesso";
+    pill.classList.add("on");
     await sendCmd("TIME:" + Math.floor(Date.now() / 1000));
     await sendCmd("LIST");
   } catch (err) {
-    document.getElementById("connStatus").textContent = "Errore: " + err.message;
+    pill.textContent = "BLE: Errore";
   }
 });
 
-document.getElementById("btnSyncTime").addEventListener("click", () =>
-  sendCmd("TIME:" + Math.floor(Date.now() / 1000)));
-document.getElementById("btnZero").addEventListener("click", () => sendCmd("ZERO"));
-document.getElementById("selMode").addEventListener("change", (e) => sendCmd("MODE:" + e.target.value));
-document.getElementById("selUnit").addEventListener("change", (e) => sendCmd("UNIT:" + e.target.value));
-
-document.getElementById("btnSaveObs").addEventListener("click", () => {
-  const lat = document.getElementById("obsLat").value || "0";
-  const lon = document.getElementById("obsLon").value || "0";
-  const alt = document.getElementById("obsAlt").value || "0";
-  sendCmd(`OBS:${lat}|${lon}|${alt}`);
-});
-
-document.getElementById("btnSaveTarget").addEventListener("click", () => {
-  const editIdx = parseInt(document.getElementById("editIdx").value, 10);
-  const name = (document.getElementById("tName").value || "Punto").replace(/\|/g, "");
-  const kind = document.getElementById("tKind").value;
-  const a = document.getElementById("tA").value || "0";
-  const b = document.getElementById("tB").value || "0";
-  const c = document.getElementById("tC").value || "0";
-  if (editIdx >= 0) {
-    sendCmd(`UPD:${editIdx}|${name}|${kind}|${a}|${b}|${c}`);
-  } else {
-    sendCmd(`ADD:${name}|${kind}|${a}|${b}|${c}`);
-  }
-  document.getElementById("editIdx").value = "-1";
-});
-
-document.getElementById("btnCancelEdit").addEventListener("click", () => {
-  document.getElementById("editIdx").value = "-1";
-  document.getElementById("tName").value = "";
-  document.getElementById("tA").value = "";
-  document.getElementById("tB").value = "";
-  document.getElementById("tC").value = "";
-});
+updateFormVisibility();
+loadCatalogJson();
 </script>
 </body>
 </html>
