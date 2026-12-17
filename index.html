@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>BinoPushTo Pro — BLE Dashboard</title>
+  <title>BinoPushTo Pro — Dashboard</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -14,6 +14,7 @@
       --acc: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --bad: #ef4444;
       --bdr: #293548;
     }
     * { box-sizing: border-box; }
@@ -25,7 +26,7 @@
       padding: 12px;
       line-height: 1.35;
     }
-    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 12px; }
+    .wrap { max-width: 940px; margin: 0 auto; display: grid; gap: 12px; }
     .card {
       background: var(--card);
       border: 1px solid var(--bdr);
@@ -58,13 +59,17 @@
       border: 1px solid var(--bdr);
     }
     .pill.on { background: rgba(34, 197, 94, 0.16); color: #86efac; border-color: rgba(34, 197, 94, 0.45); }
+    .pill.warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .pill.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+    .pill.info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
 
-    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    @media (max-width: 720px) { .grid4 { grid-template-columns: repeat(2, 1fr); } }
     .stat { background: var(--card2); border-radius: 10px; padding: 10px; text-align: center; }
     .stat .k { font-size: 0.72rem; color: var(--mut); letter-spacing: 0.04em; }
-    .stat .v { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
+    .stat .v { font-size: 1.2rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .stat .s { font-size: 0.78rem; color: var(--mut); margin-top: 2px; }
 
-    /* Guida con frecce laterali */
     .guide {
       display: grid;
       grid-template-columns: 64px 1fr 64px;
@@ -102,7 +107,7 @@
     .guide-mid { text-align: center; }
     .guide-title { font-weight: 800; font-size: 1rem; }
     .guide-sub { font-size: 0.85rem; color: var(--mut); margin-top: 3px; }
-    .pitch-row { margin-top: 8px; display: flex; justify-content: center; gap: 10px; align-items: center; font-size: 0.88rem; }
+    .pitch-row { margin-top: 8px; display: flex; justify-content: center; gap: 10px; align-items: center; font-size: 0.88rem; flex-wrap: wrap; }
     .pitch-badge {
       padding: 3px 9px;
       border-radius: 8px;
@@ -126,19 +131,21 @@
     }
     .item strong { font-size: 0.96rem; }
     .item small { display: block; color: var(--mut); font-size: 0.8rem; margin-top: 2px; }
+    .muted-note { font-size: 0.82rem; color: var(--mut); margin-top: 8px; }
     .hide { display: none; }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <!-- Connessione e Tolleranza / Campo Visivo -->
+  <!-- Connessione BLE, Batteria e Tolleranza -->
   <div class="card">
     <div class="hdr">
       <h1>BinoPushTo Pro</h1>
       <div class="row">
         <span id="blePill" class="pill">BLE: Disconnesso</span>
         <span id="accPill" class="pill">Acc: -</span>
+        <span id="batPill" class="pill">Bat: --</span>
       </div>
     </div>
     <div class="row" style="margin-top:10px;">
@@ -150,17 +157,18 @@
       </label>
       <button id="btnApplyTol">Imposta Tol</button>
     </div>
-    <div style="margin-top:8px; font-size:0.8rem; color:var(--mut);">
+    <div class="muted-note">
       Quaternioni (w, x, y, z): <span id="quatVal">1.0000, 0.0000, 0.0000, 0.0000</span>
     </div>
   </div>
 
-  <!-- Angoli + Guida con Frecce Laterali -->
+  <!-- Angoli + Batteria + Guida con Frecce Laterali -->
   <div class="card">
-    <div class="grid3">
-      <div class="stat"><div class="k">YAW (AZ)</div><div id="yawVal" class="v">0.0°</div></div>
-      <div class="stat"><div class="k">PITCH (EL)</div><div id="pitchVal" class="v">0.0°</div></div>
-      <div class="stat"><div class="k">ROLL</div><div id="rollVal" class="v">0.0°</div></div>
+    <div class="grid4">
+      <div class="stat"><div class="k">YAW (AZ)</div><div id="yawVal" class="v">0.0°</div><div class="s">0° = Nord</div></div>
+      <div class="stat"><div class="k">PITCH (EL)</div><div id="pitchVal" class="v">0.0°</div><div id="rollVal" class="s">Roll: 0.0°</div></div>
+      <div class="stat"><div class="k">ERRORE</div><div id="errCardVal" class="v">--.-°</div><div id="errCardSub" class="s">dYaw / dPitch</div></div>
+      <div class="stat"><div class="k">BATTERIA</div><div id="batPctVal" class="v">---.-%</div><div id="batSubVal" class="s">-.-- V · --</div></div>
     </div>
 
     <div id="guideBox" class="guide">
@@ -243,14 +251,12 @@
       </select>
     </div>
 
-    <!-- Campi Geografici Decimali -->
     <div id="geoDecFields" class="row" style="margin-top:8px;">
       <input id="geoLatDec" type="number" step="0.0001" placeholder="Lat (° ≥ 3 dec)" style="width:140px;" />
       <input id="geoLonDec" type="number" step="0.0001" placeholder="Lon (° ≥ 3 dec)" style="width:140px;" />
       <input id="geoAltDec" type="number" step="0.1" placeholder="Quota (m)" style="width:110px;" />
     </div>
 
-    <!-- Campi Geografici DMS -->
     <div id="geoDmsFields" class="hide" style="margin-top:8px;">
       <div class="row">
         <span style="font-size:0.82rem; color:var(--mut); width:46px;">Lat:</span>
@@ -267,7 +273,6 @@
       </div>
     </div>
 
-    <!-- Campi Celesti (RA in h/m/s o deg, Dec in deg o DMS) -->
     <div id="celFields" class="hide" style="margin-top:8px;">
       <div class="row">
         <span style="font-size:0.82rem; color:var(--mut); width:58px;">RA (HMS):</span>
@@ -314,6 +319,21 @@
     <div id="espTargetList"></div>
   </div>
 
+  <!-- Controllo Presenza / Telemetria Wi-Fi HTTP Opzionale -->
+  <div class="card">
+    <div class="hdr">
+      <h2>Controllo Presenza Wi-Fi (HTTP)</h2>
+      <span id="wifiPill" class="pill">Wi-Fi HTTP: Inattivo</span>
+    </div>
+    <div class="row">
+      <input id="wifiIpInput" type="text" placeholder="IP ESP32 (es. 192.168.1.50)" style="width:210px;" />
+      <button id="btnWifiPing" class="ghost">Ping (/ping)</button>
+      <button id="btnWifiPoll" class="primary">Avvia Poll /telemetry</button>
+      <button id="btnWifiStop" class="ghost">Stop</button>
+      <span id="wifiMsg" style="font-size:0.82rem; color:var(--mut);"></span>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -331,6 +351,7 @@ let lineBuf = "";
 let unitMode = 0;
 let catalog = [];
 let espTargets = [];
+let wifiTimer = null;
 
 function dmsToDeg(d, m, s) {
   const deg = parseFloat(d) || 0;
@@ -363,6 +384,43 @@ function fmtAngle(deg, isRa = false) {
   const m = Math.floor(mTot);
   const s = ((mTot - m) * 60).toFixed(1);
   return `${sign}${d}° ${m}' ${s}"`;
+}
+
+function applyBatteryDisplay(pctRaw, voltsRaw, stateRaw) {
+  const pct = Number(pctRaw);
+  const volts = Number(voltsRaw);
+  const state = Number(stateRaw);
+
+  const batPctVal = document.getElementById("batPctVal");
+  const batSubVal = document.getElementById("batSubVal");
+  const batPill = document.getElementById("batPill");
+
+  if (!Number.isFinite(pct) || !Number.isFinite(volts)) {
+    batPctVal.textContent = "---.-%";
+    batSubVal.textContent = "-.-- V · --";
+    batPill.textContent = "Bat: --";
+    batPill.className = "pill";
+    return;
+  }
+
+  batPctVal.textContent = (pct >= 0 ? "" : "") + pct.toFixed(1) + "%";
+
+  let tag = "OK";
+  let pillCls = "pill on";
+  if (state === 0 || pct < -25.0) {
+    tag = "NO_BAT";
+    pillCls = "pill bad";
+  } else if (state === 3 || pct > 105.0) {
+    tag = "CABLE";
+    pillCls = "pill info";
+  } else if (state === 1 || pct < 0.0) {
+    tag = "LOW";
+    pillCls = "pill warn";
+  }
+
+  batSubVal.textContent = `${volts.toFixed(2)} V · ${tag}`;
+  batPill.textContent = `Bat: ${pct.toFixed(0)}% (${tag})`;
+  batPill.className = pillCls;
 }
 
 async function sendCmd(cmd) {
@@ -398,6 +456,8 @@ function updateGuideArrows(mode, eYaw, ePitch, locked) {
   const title = document.getElementById("guideTitle");
   const sub = document.getElementById("guideSub");
   const errSum = document.getElementById("errSummary");
+  const errCardVal = document.getElementById("errCardVal");
+  const errCardSub = document.getElementById("errCardSub");
 
   left.classList.remove("active");
   right.classList.remove("active");
@@ -409,10 +469,14 @@ function updateGuideArrows(mode, eYaw, ePitch, locked) {
     title.textContent = "MODALITÀ LIBERA";
     sub.textContent = "Lettura diretta sensore BNO085";
     errSum.textContent = "dYaw -- | dPitch --";
+    errCardVal.textContent = "--.-°";
+    errCardSub.textContent = "Modo LIBERO";
     return;
   }
 
   errSum.textContent = `dYaw ${eYaw >= 0 ? "+" : ""}${eYaw.toFixed(1)}° | dPitch ${ePitch >= 0 ? "+" : ""}${ePitch.toFixed(1)}°`;
+  errCardVal.textContent = `${Math.hypot(eYaw, ePitch).toFixed(1)}°`;
+  errCardSub.textContent = `dY ${eYaw >= 0 ? "+" : ""}${eYaw.toFixed(1)}° / dP ${ePitch >= 0 ? "+" : ""}${ePitch.toFixed(1)}°`;
 
   if (locked) {
     box.classList.add("locked");
@@ -448,11 +512,15 @@ function handleTelemetryLine(line) {
 
       document.getElementById("yawVal").textContent = yaw.toFixed(1) + "°";
       document.getElementById("pitchVal").textContent = pitch.toFixed(1) + "°";
-      document.getElementById("rollVal").textContent = roll.toFixed(1) + "°";
+      document.getElementById("rollVal").textContent = "Roll: " + roll.toFixed(1) + "°";
       document.getElementById("quatVal").textContent = `${qw.toFixed(4)}, ${qx.toFixed(4)}, ${qy.toFixed(4)}, ${qz.toFixed(4)}`;
       document.getElementById("accPill").textContent = "Acc: " + acc;
       document.getElementById("modeSel").value = String(mode);
       document.getElementById("unitSel").value = String(unitMode);
+
+      if (p.length >= 22) {
+        applyBatteryDisplay(p[19], p[20], p[21]);
+      }
 
       updateGuideArrows(mode, eYaw, ePitch, locked);
     }
@@ -583,6 +651,78 @@ window.loadTargetIntoEditor = (idx) => {
   }
 };
 
+// --- Wi-Fi HTTP opzionale ---
+function wifiBaseUrl() {
+  let raw = document.getElementById("wifiIpInput").value.trim();
+  if (!raw) return "";
+  if (!raw.startsWith("http://") && !raw.startsWith("https://")) raw = "http://" + raw;
+  return raw.replace(/\/+$/, "");
+}
+
+async function wifiPing() {
+  const url = wifiBaseUrl();
+  const msg = document.getElementById("wifiMsg");
+  const pill = document.getElementById("wifiPill");
+  if (!url) { msg.textContent = "Inserisci IP ESP32."; return false; }
+  localStorage.setItem("binopushto_wifi_ip", document.getElementById("wifiIpInput").value.trim());
+  try {
+    const r = await fetch(url + "/ping", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    pill.textContent = "Wi-Fi HTTP: Attivo";
+    pill.className = "pill on";
+    msg.textContent = "Ping OK su " + url;
+    return true;
+  } catch (e) {
+    pill.textContent = "Wi-Fi HTTP: Off / Errore";
+    pill.className = "pill bad";
+    msg.textContent = "Ping fallito (" + e.message + ").";
+    return false;
+  }
+}
+
+async function wifiPollOnce() {
+  const url = wifiBaseUrl();
+  const msg = document.getElementById("wifiMsg");
+  const pill = document.getElementById("wifiPill");
+  if (!url) return;
+  try {
+    const r = await fetch(url + "/telemetry", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    pill.textContent = "Wi-Fi HTTP: Streaming";
+    pill.className = "pill on";
+    msg.textContent = "JSON ok · " + new Date().toLocaleTimeString();
+    if (d.batPct !== undefined && d.batVolts !== undefined) {
+      applyBatteryDisplay(d.batPct, d.batVolts, d.batState);
+    }
+  } catch (e) {
+    pill.textContent = "Wi-Fi HTTP: Off";
+    pill.className = "pill warn";
+    msg.textContent = "Poll fallito (" + e.message + ").";
+  }
+}
+
+function stopWifiPoll() {
+  if (wifiTimer !== null) {
+    clearInterval(wifiTimer);
+    wifiTimer = null;
+  }
+  const pill = document.getElementById("wifiPill");
+  pill.textContent = "Wi-Fi HTTP: Fermo";
+  pill.className = "pill";
+}
+
+document.getElementById("btnWifiPing").addEventListener("click", wifiPing);
+document.getElementById("btnWifiPoll").addEventListener("click", () => {
+  stopWifiPoll();
+  wifiPing().then(() => {
+    wifiPollOnce();
+    wifiTimer = setInterval(wifiPollOnce, 400);
+  });
+});
+document.getElementById("btnWifiStop").addEventListener("click", stopWifiPoll);
+
+// --- Eventi UI e BLE ---
 document.getElementById("btnPushCatalog").addEventListener("click", async () => {
   for (const it of catalog.slice(0, 12)) {
     await sendCmd(`ADD:${it.name}|${it.kind}|${it.a}|${it.b}|${it.c}`);
@@ -697,7 +837,7 @@ document.getElementById("btnSaveTarget").addEventListener("click", async () => {
 document.getElementById("btnResetForm").addEventListener("click", () => {
   document.getElementById("editSlot").value = "-1";
   document.querySelectorAll("input[type='text'], input[type='number']").forEach(el => {
-    if (el.id !== "tolInput") el.value = "";
+    if (el.id !== "tolInput" && el.id !== "wifiIpInput") el.value = "";
   });
 });
 
@@ -746,6 +886,9 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
     pill.textContent = "BLE: Errore";
   }
 });
+
+const savedWifiIp = localStorage.getItem("binopushto_wifi_ip");
+if (savedWifiIp) document.getElementById("wifiIpInput").value = savedWifiIp;
 
 updateFormVisibility();
 loadCatalogJson();
