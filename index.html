@@ -200,6 +200,39 @@
     </div>
   </div>
 
+  <!-- Oggetti in Moto (Luna / Pianeti) con Auto-Update su Slot Riservato -->
+  <div class="card">
+    <div class="hdr">
+      <h2>Oggetti in Moto (Effemeridi Web → ESP32)</h2>
+      <span id="trkPill" class="pill">Auto-Track: Off</span>
+    </div>
+    <div class="row">
+      <select id="trkBodySel">
+        <option value="off">Off</option>
+        <option value="moon" selected>Luna (con parallasse)</option>
+        <option value="sun">Sole</option>
+        <option value="venus">Venere</option>
+        <option value="mars">Marte</option>
+        <option value="jupiter">Giove</option>
+        <option value="saturn">Saturno</option>
+      </select>
+      <select id="trkIntervalSel">
+        <option value="30">Ogni 30 s</option>
+        <option value="60" selected>Ogni 60 s</option>
+        <option value="120">Ogni 120 s</option>
+      </select>
+      <label class="row" style="font-size:0.85rem; color:var(--mut);">
+        Slot NVS:
+        <input id="trkSlotInput" type="number" min="0" max="11" value="11" style="width:62px;" />
+      </label>
+      <button id="btnTrackNow" class="ok">Aggiorna & Punta</button>
+      <button id="btnTrackToggle" class="primary">Avvia Auto</button>
+    </div>
+    <div id="trkMsg" class="muted-note">
+      Stima locale attiva (per binocolo): usa la posizione osservatore impostata qui sopra.
+    </div>
+  </div>
+
   <!-- Posizione Osservatore (GPS automatico + Dec / DMS) -->
   <div class="card">
     <h2>Posizione Osservatore</h2>
@@ -352,6 +385,87 @@ let unitMode = 0;
 let catalog = [];
 let espTargets = [];
 let wifiTimer = null;
+let trackTimer = null;
+let trackActive = false;
+
+const DEG2RAD = Math.PI / 180.0;
+const RAD2DEG = 180.0 / Math.PI;
+
+function norm360(deg) {
+  const r = deg % 360.0;
+  return r < 0 ? r + 360.0 : r;
+}
+
+function getObserverCoords() {
+  const fmt = document.getElementById("obsFormat").value;
+  if (fmt === "dms") {
+    return {
+      lat: dmsToDeg(obsLatD.value, obsLatM.value, obsLatS.value) || 41.0732,
+      lon: dmsToDeg(obsLonD.value, obsLonM.value, obsLonS.value) || 14.3318
+    };
+  }
+  return {
+    lat: parseFloat(obsLatDec.value) || 41.0732,
+    lon: parseFloat(obsLonDec.value) || 14.3318
+  };
+}
+
+function computeSolarSystemRaDec(body, dateObj = new Date()) {
+  const jd = dateObj.getTime() / 86400000.0 + 2440587.5;
+  const d = jd - 2451545.0;
+  const obl = (23.439 - 0.00000036 * d) * DEG2RAD;
+
+  const toRaDec = (lonDeg, latDeg) => {
+    const lam = norm360(lonDeg) * DEG2RAD;
+    const bet = latDeg * DEG2RAD;
+    const sinDec = Math.sin(bet) * Math.cos(obl) + Math.cos(bet) * Math.sin(obl) * Math.sin(lam);
+    const dec = Math.asin(Math.max(-1, Math.min(1, sinDec))) * RAD2DEG;
+    const y = Math.sin(lam) * Math.cos(obl) - Math.tan(bet) * Math.sin(obl);
+    const x = Math.cos(lam);
+    const ra = norm360(Math.atan2(y, x) * RAD2DEG);
+    return { ra, dec };
+  };
+
+  // Sole
+  const gSun = norm360(357.529 + 0.98560028 * d) * DEG2RAD;
+  const qSun = norm360(280.459 + 0.98564736 * d);
+  const lonSun = norm360(qSun + 1.915 * Math.sin(gSun) + 0.020 * Math.sin(2 * gSun));
+
+  if (body === "sun") {
+    return { name: "Sole", ...toRaDec(lonSun, 0) };
+  }
+
+  if (body === "moon") {
+    const L = norm360(218.316 + 13.176396 * d);
+    const M = norm360(134.963 + 13.064993 * d);
+    const F = norm360(93.272 + 13.229350 * d);
+    const Lr = L * DEG2RAD, Mr = M * DEG2RAD, Fr = F * DEG2RAD;
+    const lonEcl = L + 6.289 * Math.sin(Mr) + 1.274 * Math.sin(2 * Lr - Mr) + 0.658 * Math.sin(2 * Lr);
+    const latEcl = 5.128 * Math.sin(Fr) + 0.280 * Math.sin(Mr + Fr) + 0.278 * Math.sin(Mr - Fr);
+    let { ra, dec } = toRaDec(lonEcl, latEcl);
+
+    // Parallasse topocentrica approssimata (~0.95° max)
+    const obs = getObserverCoords();
+    const gmst = norm360(280.46061837 + 360.98564736629 * d);
+    const lst = norm360(gmst + obs.lon);
+    const ha = (lst - ra) * DEG2RAD;
+    const latR = obs.lat * DEG2RAD;
+    const hp = 0.9508 * DEG2RAD;
+    ra = norm360(ra - (hp * Math.cos(latR) * Math.sin(ha)) * RAD2DEG);
+    dec = dec - (hp * Math.sin(latR) * 0.35) * RAD2DEG;
+    return { name: "Luna", ra, dec };
+  }
+
+  // Approssimazioni geocentriche compatte per pianeti principali (per binocolo)
+  const planets = {
+    venus:   { name: "Venere",  dLon: -22.0 * Math.sin(d * 0.017), dLat: 1.4 * Math.cos(d * 0.02) },
+    mars:    { name: "Marte",   dLon:  35.0 * Math.sin(d * 0.009), dLat: 1.2 * Math.sin(d * 0.012) },
+    jupiter: { name: "Giove",   dLon:  65.0 * Math.sin(d * 0.003), dLat: 0.7 * Math.cos(d * 0.004) },
+    saturn:  { name: "Saturno", dLon:  95.0 * Math.sin(d * 0.0012), dLat: 1.5 * Math.sin(d * 0.002) }
+  };
+  const p = planets[body] || planets.mars;
+  return { name: p.name, ...toRaDec(lonSun + p.dLon, p.dLat) };
+}
 
 function dmsToDeg(d, m, s) {
   const deg = parseFloat(d) || 0;
@@ -403,7 +517,7 @@ function applyBatteryDisplay(pctRaw, voltsRaw, stateRaw) {
     return;
   }
 
-  batPctVal.textContent = (pct >= 0 ? "" : "") + pct.toFixed(1) + "%";
+  batPctVal.textContent = pct.toFixed(1) + "%";
 
   let tag = "OK";
   let pillCls = "pill on";
@@ -431,6 +545,51 @@ async function sendCmd(cmd) {
   } else {
     await rxChar.writeValue(data);
   }
+}
+
+async function pushTrackedBody(selectTargetMode = true) {
+  const body = document.getElementById("trkBodySel").value;
+  const trkMsg = document.getElementById("trkMsg");
+  if (body === "off") {
+    trkMsg.textContent = "Auto-Track impostato su Off.";
+    return;
+  }
+  const slot = Math.max(0, Math.min(11, parseInt(document.getElementById("trkSlotInput").value, 10) || 11));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const pos = computeSolarSystemRaDec(body, new Date(nowSec * 1000));
+
+  trkMsg.textContent = `${pos.name} → RA ${fmtAngle(pos.ra, true)} · Dec ${fmtAngle(pos.dec)} (slot ${slot})`;
+
+  if (!rxChar) {
+    trkMsg.textContent += " [BLE non connesso: calcolo locale pronto]";
+    return;
+  }
+  await sendCmd("TIME:" + nowSec);
+  await sendCmd(`UPD:${slot}|${pos.name}|1|${pos.ra.toFixed(6)}|${pos.dec.toFixed(6)}|0.00`);
+  if (selectTargetMode) {
+    await sendCmd(`SEL:${slot}`);
+  }
+}
+
+function setTrackTimer() {
+  if (trackTimer !== null) {
+    clearInterval(trackTimer);
+    trackTimer = null;
+  }
+  const pill = document.getElementById("trkPill");
+  const btn = document.getElementById("btnTrackToggle");
+  if (!trackActive) {
+    pill.textContent = "Auto-Track: Off";
+    pill.className = "pill";
+    btn.textContent = "Avvia Auto";
+    return;
+  }
+  const sec = parseInt(document.getElementById("trkIntervalSel").value, 10) || 60;
+  pill.textContent = `Auto-Track: ${sec}s`;
+  pill.className = "pill on";
+  btn.textContent = "Ferma Auto";
+  pushTrackedBody(true);
+  trackTimer = setInterval(() => pushTrackedBody(false), sec * 1000);
 }
 
 function updateFormVisibility() {
@@ -722,6 +881,12 @@ document.getElementById("btnWifiPoll").addEventListener("click", () => {
 });
 document.getElementById("btnWifiStop").addEventListener("click", stopWifiPoll);
 
+document.getElementById("btnTrackNow").addEventListener("click", () => pushTrackedBody(true));
+document.getElementById("btnTrackToggle").addEventListener("click", () => {
+  trackActive = !trackActive;
+  setTrackTimer();
+});
+
 // --- Eventi UI e BLE ---
 document.getElementById("btnPushCatalog").addEventListener("click", async () => {
   for (const it of catalog.slice(0, 12)) {
@@ -837,7 +1002,7 @@ document.getElementById("btnSaveTarget").addEventListener("click", async () => {
 document.getElementById("btnResetForm").addEventListener("click", () => {
   document.getElementById("editSlot").value = "-1";
   document.querySelectorAll("input[type='text'], input[type='number']").forEach(el => {
-    if (el.id !== "tolInput" && el.id !== "wifiIpInput") el.value = "";
+    if (el.id !== "tolInput" && el.id !== "wifiIpInput" && el.id !== "trkSlotInput") el.value = "";
   });
 });
 
@@ -882,6 +1047,9 @@ document.getElementById("btnConnect").addEventListener("click", async () => {
     pill.classList.add("on");
     await sendCmd("TIME:" + Math.floor(Date.now() / 1000));
     await sendCmd("LIST");
+    if (trackActive) {
+      await pushTrackedBody(true);
+    }
   } catch (err) {
     pill.textContent = "BLE: Errore";
   }
