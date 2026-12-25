@@ -1,39 +1,38 @@
 [
-  {
-    "name": "Casa",
-    "kind": "geo",
-    "lat": 41.07320,
-    "lon": 14.33180,
-    "alt": 60.0,
-    "tag": "Terrestre"
-  },
-  {
-    "name": "Torre Panoramica",
-    "kind": "geo",
-    "lat": 41.08150,
-    "lon": 14.34520,
-    "alt": 185.0,
-    "tag": "Terrestre"
-  },
-  {
-    "name": "Vega",
-    "kind": "celestial",
-    "raHours": 18.6156,
-    "decDeg": 38.7837,
-    "tag": "Stella"
-  },
-  {
-    "name": "Sirio",
-    "kind": "celestial",
-    "raHours": 6.7525,
-    "decDeg": -16.7161,
-    "tag": "Stella"
-  },
-  {
-    "name": "Marte (rif. coord.)",
-    "kind": "celestial",
-    "raDeg": 115.4000,
-    "decDeg": 22.1500,
-    "tag": "Cielo"
-  }
+  { "name": "Sirio", "kind": "celestial", "raHours": 6.7525, "decDeg": -16.7161, "tag": "Stella" },
+  { "name": "Canopo", "kind": "celestial", "raHours": 6.3992, "decDeg": -52.6957, "tag": "Stella" },
+  { "name": "Arturo", "kind": "celestial", "raHours": 14.2610, "decDeg": 19.1824, "tag": "Stella" },
+  { "name": "Vega", "kind": "celestial", "raHours": 18.6156, "decDeg": 38.7837, "tag": "Stella" },
+  { "name": "Capella", "kind": "celestial", "raHours": 5.2781, "decDeg": 45.9980, "tag": "Stella" },
+  { "name": "Rigel", "kind": "celestial", "raHours": 5.2423, "decDeg": -8.2016, "tag": "Stella" },
+  { "name": "Procione", "kind": "celestial", "raHours": 7.6550, "decDeg": 5.2250, "tag": "Stella" },
+  { "name": "Betelgeuse", "kind": "celestial", "raHours": 5.9195, "decDeg": 7.4071, "tag": "Stella" },
+  { "name": "Altair", "kind": "celestial", "raHours": 19.8464, "decDeg": 8.8683, "tag": "Stella" },
+  { "name": "Aldebaran", "kind": "celestial", "raHours": 4.5987, "decDeg": 16.5093, "tag": "Stella" },
+  { "name": "Spica", "kind": "celestial", "raHours": 13.4199, "decDeg": -11.1613, "tag": "Stella" },
+  { "name": "Antares", "kind": "celestial", "raHours": 16.4901, "decDeg": -26.4320, "tag": "Stella" },
+  { "name": "Polluce", "kind": "celestial", "raHours": 7.7553, "decDeg": 28.0262, "tag": "Stella" },
+  { "name": "Deneb", "kind": "celestial", "raHours": 20.6905, "decDeg": 45.2803, "tag": "Stella" },
+  { "name": "Regolo", "kind": "celestial", "raHours": 10.1395, "decDeg": 11.9672, "tag": "Stella" },
+  { "name": "Castore", "kind": "celestial", "raHours": 7.5767, "decDeg": 31.8883, "tag": "Doppia" },
+  { "name": "Albireo", "kind": "celestial", "raHours": 19.5122, "decDeg": 27.9597, "tag": "Doppia" },
+  { "name": "Mizar", "kind": "celestial", "raHours": 13.3987, "decDeg": 54.9254, "tag": "Doppia" },
+  { "name": "Pleiadi M45", "kind": "celestial", "raHours": 3.7900, "decDeg": 24.1167, "tag": "Ammasso" },
+  { "name": "Iadi", "kind": "celestial", "raHours": 4.4500, "decDeg": 15.8667, "tag": "Ammasso" },
+  { "name": "Presepe M44", "kind": "celestial", "raHours": 8.6680, "decDeg": 19.6667, "tag": "Ammasso" },
+  { "name": "Doppio Amm", "kind": "celestial", "raHours": 2.3333, "decDeg": 57.1333, "tag": "Ammasso" },
+  { "name": "M35 Gemelli", "kind": "celestial", "raHours": 6.1483, "decDeg": 24.3333, "tag": "Ammasso" },
+  { "name": "M36 Cocchiere", "kind": "celestial", "raHours": 5.6033, "decDeg": 34.1333, "tag": "Ammasso" },
+  { "name": "M37 Cocchiere", "kind": "celestial", "raHours": 5.8733, "decDeg": 32.5500, "tag": "Ammasso" },
+  { "name": "M38 Cocchiere", "kind": "celestial", "raHours": 5.4783, "decDeg": 35.8333, "tag": "Ammasso" },
+  { "name": "M7 Tolomeo", "kind": "celestial", "raHours": 17.8983, "decDeg": -34.7833, "tag": "Ammasso" },
+  { "name": "M11 Anitra", "kind": "celestial", "raHours": 18.8517, "decDeg": -6.2667, "tag": "Ammasso" },
+  { "name": "M13 Ercole", "kind": "celestial", "raHours": 16.6950, "decDeg": 36.4667, "tag": "Globulare" },
+  { "name": "M22 Sagitt", "kind": "celestial", "raHours": 18.6067, "decDeg": -23.9000, "tag": "Globulare" },
+  { "name": "M42 Orione", "kind": "celestial", "raHours": 5.5883, "decDeg": -5.3917, "tag": "Nebulosa" },
+  { "name": "M8 Laguna", "kind": "celestial", "raHours": 18.0633, "decDeg": -24.3833, "tag": "Nebulosa" },
+  { "name": "M31 Andromeda", "kind": "celestial", "raHours": 0.7122, "decDeg": 41.2689, "tag": "Galassia" },
+  { "name": "M33 Triang", "kind": "celestial", "raHours": 1.5642, "decDeg": 30.6600, "tag": "Galassia" },
+  { "name": "M81 Bode", "kind": "celestial", "raHours": 9.9258, "decDeg": 69.0653, "tag": "Galassia" },
+  { "name": "M51 Vortice", "kind": "celestial", "raHours": 13.4980, "decDeg": 47.1953, "tag": "Galassia" }
 ]
