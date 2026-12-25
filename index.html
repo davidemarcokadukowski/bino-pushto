@@ -403,7 +403,7 @@
       <div class="card">
         <h2><span>Tolleranza & Wi-Fi HTTP</span></h2>
         <div class="row" style="margin-bottom:10px;">
-          <label class="mut">Tolleranza (°): <input id="tolInput" type="number" min="0.5" max="20" step="0.5" value="2.0" style="width:78px;" /></label>
+          <label class="mut">Tolleranza (°): <input id="tolInput" type="number" min="0.5" max="20" step="0.5" value="3.2" style="width:78px;" /></label>
           <button id="btnApplyTol">Applica</button>
         </div>
         <div class="row">
@@ -741,7 +741,7 @@ btnZeroAll.onclick = () => sendCmd("ZERO_ALL");
 modeSel.onchange = () => sendCmd("MODE:" + modeSel.value);
 unitSel.onchange = () => { unitMode = +unitSel.value; sendCmd("UNIT:" + unitMode); renderEspTargets(); renderCatalog(); };
 btnSyncTime.onclick = () => sendCmd("TIME:" + Math.floor(Date.now() / 1000));
-btnApplyTol.onclick = () => sendCmd("TOL:" + (parseFloat(tolInput.value) || 2.0));
+btnApplyTol.onclick = () => sendCmd("TOL:" + (parseFloat(tolInput.value) || 3.2));
 
 btnSaveTarget.onclick = async () => {
   const name = (tName.value || "Punto").trim().slice(0, 15);
